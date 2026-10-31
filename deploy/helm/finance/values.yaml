@@ -82,15 +82,14 @@ ollama:
   # just hangs indefinitely under memory pressure rather than erroring
   # cleanly. Node has 65GB total with ~58% already limit-committed, so this
   # fits comfortably.
-  # CPU-only inference is thread-bound, so give it as much of the node's 16
-  # cores as it can reasonably have. Node's a single box (no other nodes to
-  # spread onto) with ~3.5 cores already requested by api/web/mongo/system —
-  # request 10 (reserved baseline) / limit 15 (one core held back so the OS
-  # and everything else always has room to breathe, never claim all 16).
+  # CPU-only inference is thread-bound, so the limits let a request use most
+  # of the node. The requests stay small: the model loads on demand and sits
+  # idle almost all the time, and a large CPU request would reserve cores
+  # that nothing else could schedule onto.
   resources:
     requests:
-      memory: 4Gi
-      cpu: "10"
+      memory: 1Gi
+      cpu: 500m
     limits:
       memory: 14Gi
       cpu: "15"

@@ -73,3 +73,7 @@ helm upgrade --install finance deploy/helm/finance -n finance -f my-values.yaml
 Put your registry, domains and image tags in your own values file (see the
 comments in `deploy/helm/finance/values.yaml`). The chart's NetworkPolicies limit
 MongoDB to the API, and the MCP port to `mcp.allowedNamespaces`.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
