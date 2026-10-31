@@ -1,0 +1,40 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    ports:
+      # Host-side port only — overridable if 4001 ever collides for you too.
+      # Container listens on 4000 internally regardless.
+      - "${API_HOST_PORT:-4001}:4000"
+    env_file:
+      - .env
+    environment:
+      MONGO_URI: mongodb://mongo:27017/finance
+      WEB_ORIGIN: http://localhost:${WEB_HOST_PORT:-3001}
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4001}
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "${WEB_HOST_PORT:-3001}:3000"
+
+volumes:
+  mongo-data:

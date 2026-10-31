@@ -1,0 +1,121 @@
+# Deployment-specific values (your registry, domains, image tags) belong in
+# your own values file passed with -f, not here.
+image:
+  registry: registry.example.com
+  project: finance
+  apiRepository: finance-api
+  webRepository: finance-web
+  tag: latest
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+domain: finance.example.com
+apiDomain: api.finance.example.com
+
+# Sensitive env vars for the API (JWT_SECRET, ADMIN_USERNAME, ADMIN_PASSWORD)
+# live in a Kubernetes Secret named `finance-api-env` (created out-of-band, not
+# committed to git). Non-sensitive config is declared in values below.
+apiEnvSecret: finance-api-env
+
+mongo:
+  image: mongo:7
+  storageClass: local-fast
+  storageSize: 5Gi
+  resources:
+    requests:
+      memory: 512Mi
+      cpu: 250m
+    limits:
+      memory: 1Gi
+      cpu: "1"
+
+api:
+  replicaCount: 1
+  port: 4000
+  webOrigin: https://finance.example.com
+  # Overrides image.tag for the API only (e.g. an immutable git-sha tag).
+  imageTag: ""
+  # Process time zone: the MCP tools' "current month" follows it.
+  timeZone: UTC
+  # image.tag is the mutable "latest" — IfNotPresent would silently keep
+  # reusing whatever the node already cached under that tag instead of
+  # pulling a freshly-pushed image. Always is correct here.
+  imagePullPolicy: Always
+  config:
+    PORT: "4000"
+    FX_API_BASE_URL: https://open.er-api.com/v6/latest
+    FX_CACHE_TTL_HOURS: "24"
+    OLLAMA_MODEL: gemma4:e2b
+  resources:
+    requests:
+      memory: 256Mi
+      cpu: 100m
+    limits:
+      memory: 512Mi
+      cpu: "1"
+
+web:
+  replicaCount: 1
+  port: 3000
+  # Overrides image.tag for the web app only.
+  imageTag: ""
+  # Same rationale as api.imagePullPolicy above — a mutable "latest" tag
+  # needs Always, not IfNotPresent.
+  imagePullPolicy: Always
+  resources:
+    requests:
+      memory: 256Mi
+      cpu: 100m
+    limits:
+      memory: 512Mi
+      cpu: "1"
+
+# Verified current stable ollama/ollama tag on Docker Hub as of 2026-08-31 —
+# re-check before upgrading, this is pinned deliberately (not :latest).
+ollama:
+  image: ollama/ollama:0.33.2
+  storageClass: local-fast
+  storageSize: 20Gi
+  # gemma4:e2b is ~7.2GB on disk — needs headroom well beyond that for
+  # weights + KV cache + inference overhead once loaded, or the model load
+  # just hangs indefinitely under memory pressure rather than erroring
+  # cleanly. Node has 65GB total with ~58% already limit-committed, so this
+  # fits comfortably.
+  # CPU-only inference is thread-bound, so give it as much of the node's 16
+  # cores as it can reasonably have. Node's a single box (no other nodes to
+  # spread onto) with ~3.5 cores already requested by api/web/mongo/system —
+  # request 10 (reserved baseline) / limit 15 (one core held back so the OS
+  # and everything else always has room to breathe, never claim all 16).
+  resources:
+    requests:
+      memory: 4Gi
+      cpu: "10"
+    limits:
+      memory: 14Gi
+      cpu: "15"
+
+# MCP endpoint for an AI agent (apps/api/src/mcp): task-level tools over the
+# same API, acting as one owner. It listens on its own port, which the ingress
+# never routes to; only the namespaces below can reach it (see networkPolicy).
+mcp:
+  enabled: false
+  port: 4100
+  # Secret holding the bearer token the agent must send (>= 32 chars).
+  tokenSecret:
+    name: finance-mcp
+    key: token
+  # Whose data the tools act on; empty = ADMIN_USERNAME.
+  ownerUsername: ""
+  # Namespaces allowed to reach the MCP port.
+  allowedNamespaces: []
+
+# Restricts who can reach each component (needs a CNI that enforces
+# NetworkPolicy; k3s does by default):
+#   mongo  <- api pods (+ extraMongoClients)
+#   ollama <- api pods
+#   api    <- anyone on the REST port; MCP port only from mcp.allowedNamespaces
+networkPolicy:
+  enabled: true
+  # Extra pod label selectors (same namespace) allowed to reach mongo, e.g. a backup job.
+  extraMongoClients: []

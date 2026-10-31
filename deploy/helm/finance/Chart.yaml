@@ -1,0 +1,6 @@
+apiVersion: v2
+name: finance
+description: Personal finance dashboard — Mongo + Fastify API + Next.js web
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

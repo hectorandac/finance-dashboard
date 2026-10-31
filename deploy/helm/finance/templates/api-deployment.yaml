@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-api
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: api
+    {{- include "finance.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.api.replicaCount }}
+  selector:
+    matchLabels:
+      app: api
+      {{- include "finance.labels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        app: api
+        {{- include "finance.labels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: api
+          image: "{{ .Values.image.registry }}/{{ .Values.image.project }}/{{ .Values.image.apiRepository }}:{{ .Values.api.imageTag | default .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.api.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.api.port }}
+            {{- if .Values.mcp.enabled }}
+            - name: mcp
+              containerPort: {{ .Values.mcp.port }}
+            {{- end }}
+          env:
+            - name: MONGO_URI
+              value: "mongodb://{{ .Release.Name }}-mongo:27017/finance"
+            - name: WEB_ORIGIN
+              value: {{ .Values.api.webOrigin | quote }}
+            - name: NODE_ENV
+              value: production
+            - name: TZ
+              value: {{ .Values.api.timeZone | quote }}
+            {{- if .Values.mcp.enabled }}
+            - name: MCP_PORT
+              value: {{ .Values.mcp.port | quote }}
+            - name: MCP_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.mcp.tokenSecret.name }}
+                  key: {{ .Values.mcp.tokenSecret.key }}
+            {{- with .Values.mcp.ownerUsername }}
+            - name: MCP_OWNER_USERNAME
+              value: {{ . | quote }}
+            {{- end }}
+            {{- end }}
+            - name: OLLAMA_BASE_URL
+              value: "http://{{ .Release.Name }}-ollama:11434"
+            {{- range $k, $v := .Values.api.config }}
+            - name: {{ $k }}
+              value: {{ $v | quote }}
+            {{- end }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.apiEnvSecret }}
+          resources:
+            {{- toYaml .Values.api.resources | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20

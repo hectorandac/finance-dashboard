@@ -1,0 +1,21 @@
+{
+  "name": "finance-dashboard",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@11.18.0",
+  "scripts": {
+    "build": "pnpm -r --filter=./packages/* --filter=./apps/* run build",
+    "test": "pnpm -r --filter=./packages/* --filter=./apps/* run test",
+    "lint": "pnpm -r --filter=./packages/* --filter=./apps/* run lint",
+    "dev:api": "pnpm --filter @finance/api run dev"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "eslint": "^9.18.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.20.0"
+  }
+}

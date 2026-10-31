@@ -1,0 +1,533 @@
+openapi: 3.0.3
+info:
+  title: Finance Dashboard API
+  version: 1.0.0
+  description: >
+    Focused spec covering the endpoints the Flutter mobile app consumes
+    (auth + quick-add-expense first). The web app talks to the API directly
+    via the shared TypeScript domain types instead of a generated client, so
+    this spec is not a full mirror of every route — it grows as mobile
+    screens are added.
+servers:
+  - url: http://localhost:4000
+paths:
+  /auth/login:
+    post:
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "401":
+          description: Invalid credentials
+  /auth/me:
+    get:
+      operationId: getMe
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: "#/components/schemas/AuthenticatedUser"
+        "401":
+          description: Not authenticated
+  /categories:
+    get:
+      operationId: listCategories
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Categories for the authenticated owner
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  categories:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Category"
+  /monthly-closes/{month}:
+    get:
+      operationId: getMonthlyClose
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Month"
+      responses:
+        "200":
+          description: The closed month
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  monthlyClose:
+                    $ref: "#/components/schemas/MonthlyClose"
+        "404":
+          description: No closed month found
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: currency
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Aggregate holdings converted to the requested reference currency, plus a native per-currency breakdown
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+  /monthly-closes:
+    get:
+      operationId: listMonthlyCloses
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: All closed months for the owner
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  monthlyCloses:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/MonthlyClose"
+    post:
+      operationId: createMonthlyClose
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMonthlyCloseRequest"
+      responses:
+        "201":
+          description: The newly-closed month
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  monthlyClose:
+                    $ref: "#/components/schemas/MonthlyClose"
+        "400":
+          description: Invalid request
+        "409":
+          description: Month already closed
+  /monthly-closes/{month}/quick-add:
+    post:
+      operationId: quickAddExpense
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Month"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuickAddExpenseRequest"
+      responses:
+        "200":
+          description: Updated month
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  monthlyClose:
+                    $ref: "#/components/schemas/MonthlyClose"
+        "400":
+          description: Invalid request
+  /expenses/extract:
+    post:
+      operationId: extractExpense
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Transactions extracted from the screenshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpenseExtractionResponse"
+        "415":
+          description: Unsupported image type
+        "502":
+          description: The extraction backend failed
+  /funds:
+    get:
+      operationId: listFunds
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Funds for the authenticated owner, with native per-currency balances
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  funds:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Fund"
+  /local-expense-sync/{month}:
+    put:
+      operationId: syncLocalExpenses
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Month"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PutLocalExpenseSyncRequest"
+      responses:
+        "200":
+          description: The upserted local-expense-sync draft
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [draft]
+                properties:
+                  draft:
+                    $ref: "#/components/schemas/LocalExpenseSyncDraft"
+    get:
+      operationId: getLocalExpenseSync
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Month"
+      responses:
+        "200":
+          description: The local-expense-sync draft for the month, if any
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [draft]
+                properties:
+                  draft:
+                    allOf:
+                      - $ref: "#/components/schemas/LocalExpenseSyncDraft"
+                    nullable: true
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Month:
+      name: month
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: "^\\d{4}-(0[1-9]|1[0-2])$"
+  schemas:
+    MoneyAmount:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount:
+          type: number
+        currency:
+          type: string
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+    AuthenticatedUser:
+      type: object
+      required: [id, username]
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+    LoginResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/AuthenticatedUser"
+    Category:
+      type: object
+      required: [id, ownerId, name, active, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        ownerId:
+          type: string
+        name:
+          type: string
+        color:
+          type: string
+          nullable: true
+        monthlyBudgetTarget:
+          allOf:
+            - $ref: "#/components/schemas/MoneyAmount"
+          nullable: true
+        active:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    Fund:
+      type: object
+      required: [id, ownerId, name, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        ownerId:
+          type: string
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        balances:
+          type: array
+          items:
+            $ref: "#/components/schemas/MoneyAmount"
+    CategoryEntrySnapshot:
+      type: object
+      required: [categoryId, categoryNameAtClose, amount]
+      properties:
+        categoryId:
+          type: string
+        categoryNameAtClose:
+          type: string
+        categoryColorAtClose:
+          type: string
+          nullable: true
+        amount:
+          $ref: "#/components/schemas/MoneyAmount"
+    FundAllocationSnapshot:
+      type: object
+      required: [fundId, fundNameAtClose, categoryId, sharePercent, allocatedAmount]
+      properties:
+        fundId:
+          type: string
+        fundNameAtClose:
+          type: string
+        categoryId:
+          type: string
+        sharePercent:
+          type: number
+        allocatedAmount:
+          $ref: "#/components/schemas/MoneyAmount"
+    MonthlyClose:
+      type: object
+      required:
+        - id
+        - ownerId
+        - month
+        - totalIncome
+        - totalExpense
+        - totalSaved
+        - categoryEntries
+        - fundAllocations
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        ownerId:
+          type: string
+        month:
+          type: string
+        totalIncome:
+          $ref: "#/components/schemas/MoneyAmount"
+        totalExpense:
+          $ref: "#/components/schemas/MoneyAmount"
+        totalSaved:
+          $ref: "#/components/schemas/MoneyAmount"
+        categoryEntries:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryEntrySnapshot"
+        fundAllocations:
+          type: array
+          items:
+            $ref: "#/components/schemas/FundAllocationSnapshot"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CurrencyBreakdownRow:
+      type: object
+      required: [currency, funds, investments, atRisk]
+      properties:
+        currency:
+          type: string
+        funds:
+          type: number
+        investments:
+          type: number
+        atRisk:
+          type: number
+    DashboardSummary:
+      type: object
+      required: [referenceCurrency, fundsTotal, investmentsTotal, atRiskTotal, breakdown]
+      properties:
+        referenceCurrency:
+          type: string
+        fundsTotal:
+          $ref: "#/components/schemas/MoneyAmount"
+        investmentsTotal:
+          $ref: "#/components/schemas/MoneyAmount"
+        atRiskTotal:
+          $ref: "#/components/schemas/MoneyAmount"
+        breakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/CurrencyBreakdownRow"
+    CategoryEntryInput:
+      type: object
+      required: [categoryId, amount]
+      properties:
+        categoryId:
+          type: string
+        amount:
+          $ref: "#/components/schemas/MoneyAmount"
+    CreateMonthlyCloseRequest:
+      type: object
+      required: [month, totalIncome, totalSaved, categoryEntries]
+      properties:
+        month:
+          type: string
+        totalIncome:
+          $ref: "#/components/schemas/MoneyAmount"
+        totalSaved:
+          $ref: "#/components/schemas/MoneyAmount"
+        investmentContribution:
+          allOf:
+            - $ref: "#/components/schemas/MoneyAmount"
+          nullable: true
+        categoryEntries:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryEntryInput"
+    QuickAddExpenseRequest:
+      type: object
+      required: [categoryId, amount]
+      properties:
+        categoryId:
+          type: string
+        amount:
+          $ref: "#/components/schemas/MoneyAmount"
+    ExtractedTransaction:
+      type: object
+      required: [category, suggestedCategoryName, amount, currency, description]
+      properties:
+        category:
+          allOf:
+            - $ref: "#/components/schemas/Category"
+          nullable: true
+        suggestedCategoryName:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        description:
+          type: string
+    ExpenseExtractionResponse:
+      type: object
+      required: [transactions]
+      properties:
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExtractedTransaction"
+    LocalExpenseSyncCategoryEntry:
+      type: object
+      required: [categoryId, amount]
+      properties:
+        categoryId:
+          type: string
+        amount:
+          $ref: "#/components/schemas/MoneyAmount"
+    LocalExpenseSyncDraft:
+      type: object
+      required: [id, ownerId, month, categoryEntries, syncedAt]
+      properties:
+        id:
+          type: string
+        ownerId:
+          type: string
+        month:
+          type: string
+        categoryEntries:
+          type: array
+          items:
+            $ref: "#/components/schemas/LocalExpenseSyncCategoryEntry"
+        syncedAt:
+          type: string
+          format: date-time
+    PutLocalExpenseSyncRequest:
+      type: object
+      required: [categoryEntries]
+      properties:
+        categoryEntries:
+          type: array
+          items:
+            $ref: "#/components/schemas/LocalExpenseSyncCategoryEntry"

@@ -1,0 +1,18 @@
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+.next/
+.env
+.env.local
+*.log
+.DS_Store
+coverage/
+.turbo/
+lib/generated/
+.dart_tool/
+.flutter-plugins*
+build/
+
+# Claude Code agent worktrees and local settings
+.claude/

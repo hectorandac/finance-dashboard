@@ -1,0 +1,79 @@
+{{- if .Values.networkPolicy.enabled }}
+# Mongo has no authentication: only the API (and listed clients) may reach it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-mongo
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "finance.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app: mongo
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: api
+              app.kubernetes.io/instance: {{ .Release.Name }}
+        {{- range .Values.networkPolicy.extraMongoClients }}
+        - podSelector:
+            matchLabels:
+              {{- toYaml . | nindent 14 }}
+        {{- end }}
+      ports:
+        - port: 27017
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-ollama
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "finance.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app: ollama
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: api
+              app.kubernetes.io/instance: {{ .Release.Name }}
+      ports:
+        - port: 11434
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-api
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "finance.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app: api
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes: [Ingress]
+  ingress:
+    # REST API: public through the ingress, as before.
+    - ports:
+        - port: {{ .Values.api.port }}
+    {{- if and .Values.mcp.enabled .Values.mcp.allowedNamespaces }}
+    - from:
+        {{- range .Values.mcp.allowedNamespaces }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ . }}
+        {{- end }}
+      ports:
+        - port: {{ .Values.mcp.port }}
+    {{- end }}
+{{- end }}
