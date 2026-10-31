@@ -50,6 +50,8 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.mcp.tokenSecret.name }}
                   key: {{ .Values.mcp.tokenSecret.key }}
+                  # Until the secret exists the API runs with MCP off.
+                  optional: true
             {{- with .Values.mcp.ownerUsername }}
             - name: MCP_OWNER_USERNAME
               value: {{ . | quote }}
