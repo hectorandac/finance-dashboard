@@ -12,7 +12,3 @@ coverage/
 lib/generated/
 .dart_tool/
 .flutter-plugins*
-build/
-
-# Claude Code agent worktrees and local settings
-.claude/
