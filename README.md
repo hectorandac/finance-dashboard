@@ -13,6 +13,15 @@ agent can act as your financial manager.
 | Domain logic | TypeScript, shared by the API and web | `packages/domain` |
 | Deploy | Helm chart, Dockerfiles, docker-compose | `deploy/helm/finance`, `docker/` |
 
+```mermaid
+flowchart LR
+  web["Next.js web"] --> api["Fastify API<br/>REST :4001"]
+  mobile["Flutter app<br/>quick-add, notifications"] --> api
+  api --> db[("MongoDB")]
+  agent["AI agent<br/>in an allowed namespace"] -->|Bearer token| mcp["MCP endpoint :4100<br/>same process, own port"]
+  mcp -->|calls the REST routes in-process| api
+```
+
 ## Run locally
 
 ```bash
@@ -29,6 +38,8 @@ With `MCP_TOKEN` set, the API serves an MCP endpoint (Streamable HTTP, stateless
 at `http://<api-host>:4100/mcp`, on its own port so it can stay off your public
 ingress. Clients send `Authorization: Bearer <MCP_TOKEN>`. The tools act as one
 owner (`MCP_OWNER_USERNAME`, default the admin user).
+
+![The 12 MCP tools: seven read-only, five that write](docs/mcp-tools.png)
 
 | Tool | Does |
 |---|---|
