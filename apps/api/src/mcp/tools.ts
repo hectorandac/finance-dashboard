@@ -307,7 +307,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         entity: z.enum(["category", "fund", "category_fund_link", "investment_tier", "asset", "holding", "at_risk_capital"]),
         action: z.enum(["create", "update"]),
         id: z.string().optional().describe("Required for update"),
-        data: z.record(z.unknown()).describe("Fields as listed above"),
+        data: z.record(z.string(), z.unknown()).describe("Fields as listed above"),
         confirmedByOwner: CONFIRMED,
       },
     },

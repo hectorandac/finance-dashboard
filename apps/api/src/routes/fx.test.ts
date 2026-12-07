@@ -66,8 +66,9 @@ describe("currency and dashboard summary routes", () => {
   });
 
   it("reuses the cached snapshot on a second request instead of refetching", async () => {
+    const before = fetchMock.mock.calls.length;
     await app.inject({ method: "GET", url: "/currencies", headers: auth() });
-    expect(fetchMock).toHaveBeenCalledTimes(1); // still 1 — cache hit from the previous test
+    expect(fetchMock).toHaveBeenCalledTimes(before); // no new fetch: cache hit
   });
 
   it("summarizes funds/investments/at-risk totals converted to one reference currency", async () => {

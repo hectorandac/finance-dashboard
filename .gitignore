@@ -12,3 +12,4 @@ coverage/
 lib/generated/
 .dart_tool/
 .flutter-plugins*
+.pnpm-store/
