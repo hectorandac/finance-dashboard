@@ -39,7 +39,7 @@ function CategoryNode({ data }: NodeProps<{ label: string }>) {
   return (
     <div className="rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-text shadow-sm">
       {data.label}
-      <Handle type="source" position={Position.Right} className="!bg-text" />
+      <Handle type="source" position={Position.Right} className="bg-text!" />
     </div>
   );
 }
@@ -47,7 +47,7 @@ function CategoryNode({ data }: NodeProps<{ label: string }>) {
 function FundNode({ data }: NodeProps<{ label: string }>) {
   return (
     <div className="rounded-md border border-border-strong bg-surface-muted px-3 py-2 text-sm font-medium text-text shadow-sm">
-      <Handle type="target" position={Position.Left} className="!bg-text" />
+      <Handle type="target" position={Position.Left} className="bg-text!" />
       {data.label}
     </div>
   );
@@ -91,7 +91,7 @@ function PercentEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, t
             value={value}
             onChange={(e) => setValue(e.target.value)}
             onBlur={() => data?.onChangePercent(Number(value))}
-            className="w-10 bg-transparent text-center text-xs text-text outline-none"
+            className="w-10 bg-transparent text-center text-xs text-text outline-hidden"
           />
           <span className="text-xs text-text-muted">%</span>
           <button

@@ -29,7 +29,7 @@ function MonthBar({
       <span className="w-16 shrink-0 text-xs text-text-muted">{month}</span>
       <div className="relative h-3 flex-1 rounded-sm bg-surface-muted">
         <div
-          className={`h-full rounded-sm ${overBudget ? "bg-danger" : "bg-[var(--gray-700)]"}`}
+          className={`h-full rounded-sm ${overBudget ? "bg-danger" : "bg-(--gray-700)"}`}
           style={{ width: `${Math.min(100, (amount / maxValue) * 100)}%` }}
         />
         {targetPercent !== null ? (
@@ -89,7 +89,7 @@ function CategoryBudgetRow({ category, data }: { category: CategoryDto; data: Bu
       {latest ? (
         <div className="relative mt-2 h-2 rounded-sm bg-surface-muted">
           <div
-            className={`h-full rounded-sm ${latest.overBudget ? "bg-danger" : "bg-[var(--gray-700)]"}`}
+            className={`h-full rounded-sm ${latest.overBudget ? "bg-danger" : "bg-(--gray-700)"}`}
             style={{ width: `${Math.min(100, (latest.amount / maxValue) * 100)}%` }}
           />
           {targetPercent !== null ? (

@@ -57,9 +57,9 @@ function AllocationBar({
   }
 
   const segments = [
-    { label: "Funds", value: fundsTotal, shade: "bg-[var(--gray-900)]" },
-    { label: "Investments", value: investmentsTotal, shade: "bg-[var(--gray-500)]" },
-    { label: "At-risk", value: atRiskTotal, shade: "bg-[var(--gray-300)]" },
+    { label: "Funds", value: fundsTotal, shade: "bg-(--gray-900)" },
+    { label: "Investments", value: investmentsTotal, shade: "bg-(--gray-500)" },
+    { label: "At-risk", value: atRiskTotal, shade: "bg-(--gray-300)" },
   ].filter((s) => s.value > 0);
 
   return (
